@@ -8,9 +8,12 @@ A quick checklist for getting the Conqueror Studios dev server running locally.
 
 | Tool | Version | Install |
 |---|---|---|
-| **Bun** | ≥ 1.3 | `curl -fsSL https://bun.sh/install \| bash` |
-| **Node.js** | ≥ 20 | [nodejs.org](https://nodejs.org/) or [volta.sh](https://volta.sh/) |
+| **Bun** | 1.3.14 (`.bun-version`) | `curl -fsSL https://bun.sh/install \| bash` |
+| **Node.js** | 24.22.1 (`.nvmrc`) | [nodejs.org](https://nodejs.org/) or [volta.sh](https://volta.sh/) |
 | **Git** | ≥ 2.40 | [git-scm.com](https://git-scm.com/) |
+
+CI reads the same two files, so a local pass matches a CI pass. Check your
+machine with `bun run verify:toolchain`.
 
 ---
 

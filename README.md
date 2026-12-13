@@ -30,7 +30,7 @@ The marketing and research-facing website for Conqueror Studios, featuring:
 | State | React Query 5 |
 | Email | Postmark (transactional + broadcast) |
 | Payments | Stripe (webhooks, billing portal) |
-| Package manager | Bun 1.3 |
+| Package manager | Bun 1.3.14 |
 | Deployment | Vercel (preview + production) |
 
 ---
@@ -39,9 +39,15 @@ The marketing and research-facing website for Conqueror Studios, featuring:
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) ≥ 1.3
-- [Node.js](https://nodejs.org/) ≥ 20 (required by ESLint scripts)
+CI and local development use the same versions. The repo pins them in `.nvmrc`
+(Node.js) and `.bun-version` (Bun); `package.json` holds the same pins in
+`engines` and `packageManager`.
+
+- [Bun](https://bun.sh/) 1.3.14 (see `.bun-version`)
+- [Node.js](https://nodejs.org/) 24.22.1 (see `.nvmrc`)
 - [Git](https://git-scm.com/) ≥ 2.40
+
+Run `bun run verify:toolchain` to check your machine against the pins.
 
 ### Quickstart
 
@@ -71,12 +77,13 @@ bun run typecheck    # tsc --noEmit (strict mode)
 bun run lint         # localhost guard + ESLint
 bun test             # Bun test runner
 bun test --coverage  # With code coverage
+bun run verify:toolchain  # Check Node.js and Bun against .nvmrc and .bun-version
 ```
 
-**Run all three quality gates before opening a PR:**
+**Run all quality gates before you open a PR:**
 
 ```bash
-bun run typecheck && bun run lint && bun test
+bun run verify:toolchain && bun run typecheck && bun run lint && bun test
 ```
 
 ---
@@ -157,7 +164,7 @@ Required Vercel environment variables: all variables listed in `.env.example` (S
 ## Contributing
 
 1. Branch from `main`: `git checkout -b feat/your-feature`
-2. Run `bun run typecheck && bun run lint && bun test` — all must pass
+2. Run `bun run verify:toolchain && bun run typecheck && bun run lint && bun test` — all must pass
 3. Open a PR against `main` and assign `@Joker5514`
 4. Follow [Conventional Commits](https://www.conventionalcommits.org/) for all commit messages
 
