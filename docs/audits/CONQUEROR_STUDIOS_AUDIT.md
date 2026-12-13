@@ -2,27 +2,31 @@
 
 Date: 2026-10-26  
 Repository: `Joker5514/conqueror-studios-web`  
-Baseline commit: `2258071c68d683f9b74aa506f77ed400573a6d55` (`chore: trigger Vercel deployment`)  
-Branch with remediations: `fix/production-hardening`  
-Production deployment of this branch: not performed
+Baseline commit at audit time: `2258071c68d683f9b74aa506f77ed400573a6d55` (`chore: trigger Vercel deployment`)  
+Branch with remediations: `fix/production-hardening`, merged in #26  
+Status refreshed: 2026-12-13 at `859efff` on `main`  
+Production deployment: `859efff` (checked 2026-12-13)
 
 This audit records what the checked-out source, lockfile, GitHub metadata, and public probes showed. Items that could not be executed against live credentials are marked `NOT_VERIFIED` or `BLOCKED`. Secret values are not included.
 
+This document is the 2026-10-26 audit. The status lines and the production evidence were refreshed on 2026-12-13, after PRs #27 to #37 merged. The pull requests and their effects are listed in `docs/roadmap/DEVELOPMENT_COMPLETION_PLAN.md`.
+
 ## Counts
 
-| Severity | Open after this branch | Fixed in this branch, not deployed | Blocked on something outside this repo |
+| Severity | Open now | Fixed and live on `main` | Blocked or not verified |
 |---|---|---|---|
 | P0 | 0 | 1 | 0 |
 | P1 | 0 | 6 | 1 |
-| P2 | 4 | 4 | 0 |
+| P2 | 4 | 2 | 1 |
 | P3 | 0 | 0 | 0 |
 
-Production still runs `2258071` until this branch is reviewed and promoted. The P0 fix is therefore not live.
+Production serves `859efff` (checked 2026-12-13), so the P0 fix and the other remediations are live. All eight services report `not_configured`, so most product features stay off. The P2 row counts the broadcast and header fix as live; the BYOK demo stays as accepted risk. The open P2 items are named in the sections below.
 
 ## Production evidence
 
-- Vercel production project `conqueror-studios-web` (team slug `randy-jordans-projects`). Latest production deployment observed: `dpl_E7VD7PJaAeE11uYk7X83kiePMC4E`, state `READY`, git SHA `2258071`, message `chore: trigger Vercel deployment`.
-- `GET https://www.conqueror-studios.com/api/health` returned `{"status":"ok","ts":"2026-10-27T04:28:02.122Z","version":"2258071c68d683f9b74aa506f77ed400573a6d55"}`.
+- Refreshed 2026-12-13: `GET https://www.conqueror-studios.com/api/health` returns `version: 859efff80de42a00129306ac8d43d8edf637ff87` (current `main`), `ready:false`, and all eight services `not_configured`. No backend is set in production.
+- At audit time, the Vercel production project `conqueror-studios-web` (team slug `randy-jordans-projects`) served `dpl_E7VD7PJaAeE11uYk7X83kiePMC4E`, state `READY`, git SHA `2258071`, message `chore: trigger Vercel deployment`.
+- At audit time, `GET https://www.conqueror-studios.com/api/health` returned `{"status":"ok","ts":"2026-10-27T04:28:02.122Z","version":"2258071c68d683f9b74aa506f77ed400573a6d55"}`. The response now also carries `ready` and `services` (#28).
 - Homepage `GET https://www.conqueror-studios.com/` returned 200.
 - Apex host returned a 307 toward `https://www.conqueror-studios.com/`.
 - `conquerorstudios.dev` DNS lookup failed: `No such host is known.` Probed 2026-10-27.
@@ -32,7 +36,7 @@ Production still runs `2258071` until this branch is reviewed and promoted. The 
 
 | Repository | Role established from source | Edited in this pass |
 |---|---|---|
-| `Joker5514/conqueror-studios-web` | Studio site and control plane. Next.js 16.3.4, React 19.2.6, TypeScript 6.0.3, Bun 1.3.13. | Yes |
+| `Joker5514/conqueror-studios-web` | Studio site and control plane. Next.js 16.5.1 (#36), React 19.2.6, TypeScript 6.0.3, Bun 1.3.13. | Yes |
 | `Joker5514/ai-bridge` | Drive-to-GitHub sync (Express, BullMQ, classifier). `main` last pushed 2026-08-04. Not the website tool bridge. | No |
 | `Joker5514/ai-bridge-v2` | Multi-provider service. `main` OpenAPI paths: `/health`, `/tools/schema`, `/tools/{tool_name}/invoke`. Open unmerged PR #2 adds `X-Gateway-Secret` and `POST /v1/chat`. | No |
 | `Joker5514/orchestrai-nexus` | Python FastAPI plus React stack. Website calls `POST {NEXUS_URL}/run`. Open unmerged PR #334 ("Nexus Brain"). | No |
@@ -62,7 +66,7 @@ No unread Drive file was used to justify a code change.
 
 ## Discrepancy matrix
 
-| Intended | Documented before this branch | Actual implementation at `2258071` | Corrective action |
+| Intended | Documented before this branch | Actual implementation at `2258071` (audit time) | Corrective action |
 |---|---|---|---|
 | Owner-only console | `CONSOLE_OWNER_EMAILS` described as optional; missing list treated as allow-all in several checks | Settings, Nexus, Bridge schema, and agent APIs did not consult the allowlist. Public signup already uses `shouldCreateUser: false`. | Fail closed. Empty list is 503 `console_unconfigured`. Non-owner is 403. Layouts redirect. |
 | Live canonical origin `https://www.conqueror-studios.com` | Docs and some fallbacks still named `conquerorstudios.dev` and `middleware.ts` / Next 15 | Apex 307s to www. `.dev` has no DNS. `src/proxy.ts` is the Next.js 16 proxy. | Rewrite the retired host. Point metadata, sitemap, robots, and billing return URLs at the live origin. |
@@ -83,7 +87,7 @@ No unread Drive file was used to justify a code change.
 - Root cause: the allowlist was optional and was not applied on every privileged route.
 - Fix: empty or missing allowlist returns 503 `console_unconfigured`. Any other non-matching email returns 403. Console layouts redirect to `/auth?error=console_unconfigured` or `/auth?error=unauthorized`. Agent row ownership under RLS remains in place.
 - Regression: `src/lib/console-owner.test.js`.
-- Status: fixed on this branch. Not deployed. Promoting the branch without `CONSOLE_OWNER_EMAILS` locks `/console` until the variable is set. That is intentional.
+- Status: fixed and live on `main` (`859efff`). Production reports `console_owners: not_configured`, so `/console` stays locked until the variable is set. That is intentional.
 - Dependency: Vercel production env. `NOT_VERIFIED` whether the variable is already set.
 
 ### P1 — Retired domain still appeared as a site origin
@@ -104,7 +108,7 @@ No unread Drive file was used to justify a code change.
 - Root cause: URL handling and response handling lived inline in routes, with a stream parser that treated any chunked body as events.
 - Fix: one client per upstream. Agent runs persist the buffered JSON fields and return 502 when upstream status is not 2xx. Optional `NEXUS_SHARED_SECRET` (`X-Nexus-Secret`) and `BRIDGE_SHARED_SECRET` (`X-Gateway-Secret`) are attached only when set. `GATEWAY_SECRET` is not reused.
 - Regression: `src/lib/server-url.test.js`. Route-level tests against a live Nexus are `NOT_VERIFIED` (no credentialed call).
-- Status: fixed on this branch. Upstream verification of the shared secrets is the separate blocked P1 below.
+- Status: fixed and live on `main`. Upstream verification of the shared secrets is the separate blocked P1 below.
 
 ### P1 — Stripe acknowledged writes that did not happen
 
@@ -114,7 +118,7 @@ No unread Drive file was used to justify a code change.
 - Root cause: the handler treated "event received" as "event stored", and the client error object was ignored.
 - Fix: 500 on persistence failure. Dunning mail uses `configuredSiteOrigin()` and `.catch` so an email failure does not fail the webhook.
 - Regression: `src/lib/stripe-webhook-result.test.js`. A live Stripe delivery was not sent. `NOT_VERIFIED`.
-- Status: fixed on this branch. No new `stripe_events` table. See the open P2 for duplicate dunning mail. Production migrations were not applied. The cancelled "Prod DB Migration" workflow on `062602d` was not rerun.
+- Status: fixed and live on `main`. No new `stripe_events` table. See the open P2 for duplicate dunning mail. Production migrations were not applied. The cancelled "Prod DB Migration" workflow on `062602d` was not rerun.
 
 ### P1 — Waitlist could report success without a durable insert
 
@@ -124,7 +128,7 @@ No unread Drive file was used to justify a code change.
 - Root cause: upsert plus a success path that did not require the admin client.
 - Fix: as above. Confirmation email failure after a successful insert stays non-fatal. Signup rate limit remains 3 per minute per IP.
 - Regression: `src/lib/waitlist-input.test.js`. A live insert was not executed. `NOT_VERIFIED`.
-- Status: fixed on this branch.
+- Status: fixed and live on `main`.
 
 ### P1 — Public copy claimed multi-tenant console access
 
@@ -132,7 +136,7 @@ No unread Drive file was used to justify a code change.
 - Evidence: the console is an allowlisted owner tool plus per-user RLS. There is no tenant role table.
 - Impact: the site over-claimed who can create and run agents.
 - Fix: description is now "Conqueror Studios builds instrumented agent workflows, voice-first interfaces, and the studio control plane." Footer no longer implies a multi-tenant product. The Open Graph text still mentions federated agentic architectures, which matches the lab positioning and is not an access-control claim.
-- Status: fixed on this branch. A full homepage redesign was not done. PR #24 already adjusted the homepage.
+- Status: fixed and live on `main`. A full homepage redesign was not done. PR #24 already adjusted the homepage.
 
 ### P1 — Service-to-service authentication is not enforced upstream
 
@@ -145,7 +149,7 @@ No unread Drive file was used to justify a code change.
 
 - Location: `src/lib/rateLimit.ts`. New keys: `nexus:${user.id}` 20/min, `agent-run:${user.id}` 10/min, `broadcast:${user.id}` 3/hour. Gateway remains 30/min per IP. Waitlist remains 3/min per IP.
 - Impact: a multi-instance Vercel deploy does not share counters.
-- Status: open. A shared store was not added. No paid dependency.
+- Status: open. A shared store was not added. No paid dependency. See `docs/roadmap/DEVELOPMENT_COMPLETION_PLAN.md`.
 
 ### P2 — Payment-failed mail is not idempotent
 
@@ -155,15 +159,17 @@ No unread Drive file was used to justify a code change.
 
 ### P2 — CI runners and Dependabot are unhealthy
 
-- Evidence: workflow files use self-hosted labels including `superoptimizers`. Recent Dependabot runs on `main` were failing (examples visible on 2026-10-23). No open issues or pull requests existed on this repository at the start of the audit.
-- Impact: a green local build does not imply GitHub Actions will run or pass. This branch's CI is recorded in `docs/release/RELEASE_VERIFICATION.md` after the pull request exists.
-- Status: open. Production migration workflows were not rerun.
+- Evidence at audit time: workflow files used self-hosted labels including `superoptimizers`. Recent Dependabot runs on `main` were failing (examples visible on 2026-10-23).
+- Fixed since: #27 moved the pull-request jobs to GitHub-hosted `ubuntu-latest`, added `ci.yml` and `codeql.yml`, and switched Dependabot to the `bun` ecosystem. #29 and #30 then merged cleanly.
+- Still open: every workflow run now fails before step 1 with "The job was not started because your account is locked due to a billing issue." The migration workflows still use the `superoptimizers` self-hosted labels, and that runner has not picked up jobs since August 2026.
+- Impact: a green local build does not imply GitHub Actions will run or pass. PR #36 and #37 merged with no CI result.
+- Status: open. It needs an account action (billing) and a change to the migration workflows.
 
 ### P2 — Broadcast and browser headers
 
 - Location: `src/app/api/console/broadcast/route.ts`, `src/lib/broadcast-url.ts`, `next.config.ts` `headers()`.
 - Evidence: broadcast now requires an `https` CTA, caps fields, rate-limits, and logs `[broadcast] send failed` without the recipient address. The owner response may still list failed addresses. That is acceptable only because the route is owner-gated. Response headers on `/:path*` are `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, and a Permissions-Policy that disables camera, microphone, and geolocation.
-- Status: fixed on this branch. A Content-Security-Policy was not added. A safe policy was not proven against the current font and script setup.
+- Status: fixed and live on `main`. A Content-Security-Policy was not added. A safe policy was not proven against the current font and script setup.
 - Regression: `src/lib/broadcast-url.test.js`.
 
 ### P2 — Public BYOK demo holds provider keys in the page
@@ -183,7 +189,7 @@ No cosmetic redesign was scheduled. Homepage work already landed in #24. Spendin
 
 ## What was not verified
 
-- Production and preview environment variable presence, including `CONSOLE_OWNER_EMAILS`.
+- Production and preview environment variable values. Presence is now visible through `/api/health`: on 2026-12-13 all eight services reported `not_configured`, so `CONSOLE_OWNER_EMAILS` and the Supabase keys are absent.
 - Supabase dashboard "disable sign up" setting. The app sets `shouldCreateUser: false`. The dashboard can still diverge.
 - Live waitlist insert, Stripe webhook delivery, Nexus `/run`, and Bridge `/tools/schema`.
 - Test suites inside `ai-bridge`, `ai-bridge-v2`, and `orchestrai-nexus`.
