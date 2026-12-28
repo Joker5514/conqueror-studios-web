@@ -9,6 +9,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(CANONICAL_SITE_ORIGIN),
+  alternates: { canonical: "/" },
   title: {
     default: "Conqueror Studios — Git-native AI agent platform",
     template: "%s · Conqueror Studios",
